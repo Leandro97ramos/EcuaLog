@@ -1,0 +1,30 @@
+# ESPECIFICACIONES TÉCNICAS Y REGLAS DE ARQUITECTURA (ICUBE)
+
+Este documento es la única fuente de verdad para la generación de código. El Agente de Replit DEBE seguir estas reglas estrictamente.
+
+## 1. BACKEND: Spring Boot + Java 21 + Maven
+- **Arquitectura:** Hexagonal (Puertos y Adaptadores).
+- **Paquetes Raíz:** `com.icube.backend`
+  - `.domain`: Modelos, Entidades de Negocio y Puertos (Interfaces). PROHIBIDO usar anotaciones de Spring o JPA aquí.
+  - `.application`: Servicios que implementan casos de uso.
+  - `.infrastructure`: 
+    - `adapters.in.web`: Controllers REST (Base URL: `/api/v1`).
+    - `adapters.out.persistence`: Repositorios Spring Data JPA y Entidades de DB.
+    - `config`: Seguridad (JWT), Beans y Swagger.
+- **Herramientas:** Lombok (@Data, @Builder, @AllArgsConstructor), Flyway para migraciones SQL.
+- **Seguridad:** Implementar JWT para proteger los endpoints de la API.
+
+## 2. FRONTEND: React + TypeScript + Vite
+- **UI Framework:** PrimeReact + PrimeFlex (No usar Tailwind nativo ni CSS puro si hay componentes de Prime).
+- **Estructura de 5 Capas:**
+  1. `pages/`: Componentes de ruta.
+  2. `components/`: UI atómica y reutilizable.
+  3. `hooks/`: Lógica de consumo (useQuery/useEffect) y estado local.
+  4. `services/`: Cliente Axios configurado para `/api/v1`.
+  5. `store/`: Estado global del sistema (Zustand preferiblemente).
+- **Regla:** Ningún componente de la capa `pages` o `components` puede llamar a un `service` directamente. Debe usar un `hook`.
+
+## 3. INFRAESTRUCTURA Y DOCKER
+- **Base de Datos:** PostgreSQL.
+- **Migraciones:** Todo cambio en DB debe tener su archivo `.sql` en `src/main/resources/db/migration`.
+- **Docker:** El sistema debe ser ejecutable mediante `docker-compose.yml`.

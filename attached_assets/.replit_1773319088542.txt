@@ -1,0 +1,8 @@
+modules = ["java-21", "nodejs-20"]
+run = "docker-compose up"
+
+[languages.java]
+runtime = "java-21"
+
+[nix]
+channel = "stable-24_05"
