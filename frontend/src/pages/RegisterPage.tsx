@@ -18,8 +18,7 @@ function RegisterPage() {
   const {
     control,
     handleSubmit,
-    formState: { errors },
-    watch,
+    formState: { errors }
   } = useForm<RegisterRequest & { confirmPassword: string }>({
     defaultValues: { username: '', email: '', password: '', fullName: '', confirmPassword: '' },
   })

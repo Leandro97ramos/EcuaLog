@@ -1,6 +1,8 @@
 spring:
   application:
     name: icube-backend
+  main:
+    allow-circular-references: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/icube_db}
     username: ${SPRING_DATASOURCE_USERNAME:user}

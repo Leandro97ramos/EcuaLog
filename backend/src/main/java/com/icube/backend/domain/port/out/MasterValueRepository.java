@@ -9,7 +9,7 @@ public interface MasterValueRepository {
 
     MasterValue save(MasterValue value);
 
-    Optional<MasterValue> findById(Long id);
+    Optional<MasterValue> findValueById(Long id);
 
     List<MasterValue> findAllByTypeId(Long typeId);
 

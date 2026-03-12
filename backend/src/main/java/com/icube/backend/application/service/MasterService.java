@@ -80,7 +80,7 @@ public class MasterService implements MasterTypeUseCase {
 
     @Override
     public MasterValue updateValue(Long valueId, MasterValue value) {
-        MasterValue existing = valueRepository.findById(valueId)
+        MasterValue existing = valueRepository.findValueById(valueId)
                 .orElseThrow(() -> new IllegalArgumentException("Valor maestro no encontrado: " + valueId));
         existing.setValue(value.getValue());
         existing.setCode(value.getCode());
@@ -90,7 +90,7 @@ public class MasterService implements MasterTypeUseCase {
 
     @Override
     public void deleteValue(Long valueId) {
-        valueRepository.findById(valueId)
+        valueRepository.findValueById(valueId)
                 .orElseThrow(() -> new IllegalArgumentException("Valor maestro no encontrado: " + valueId));
         valueRepository.deleteValueById(valueId);
     }

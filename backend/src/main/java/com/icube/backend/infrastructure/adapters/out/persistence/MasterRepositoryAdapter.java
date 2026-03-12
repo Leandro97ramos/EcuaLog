@@ -67,7 +67,7 @@ public class MasterRepositoryAdapter implements MasterTypeRepository, MasterValu
     }
 
     @Override
-    public Optional<MasterValue> findById(Long id) {
+    public Optional<MasterValue> findValueById(Long id) {
         return valueRepo.findById(id).map(this::valueToModel);
     }
 
