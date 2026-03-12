@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Data
 @Builder
@@ -18,12 +19,9 @@ public class User {
     private String email;
     private String password;
     private String fullName;
-    private Role role;
-    private boolean enabled;
+    private String status;
+    private boolean isActive;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-
-    public enum Role {
-        USER, ADMIN
-    }
+    private Set<Role> roles;
 }

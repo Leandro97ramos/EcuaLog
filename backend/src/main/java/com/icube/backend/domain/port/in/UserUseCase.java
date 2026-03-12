@@ -7,7 +7,7 @@ import java.util.Optional;
 
 public interface UserUseCase {
 
-    User createUser(User user);
+    User createUser(User user, String roleName);
 
     Optional<User> findById(Long id);
 
@@ -18,4 +18,6 @@ public interface UserUseCase {
     User updateUser(Long id, User user);
 
     void deleteUser(Long id);
+
+    User assignRole(Long userId, String roleName);
 }

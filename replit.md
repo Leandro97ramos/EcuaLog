@@ -1,96 +1,167 @@
-# Workspace
+# ECUALOG / ICUBE — Proyecto Base
 
-## Overview
+## Descripción
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Sistema de gestión logística con motor de formularios dinámicos, trazabilidad completa y datos maestros centralizados.
 
-## Stack
+## Stack Tecnológico
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+### Backend
+- **Lenguaje:** Java 21
+- **Framework:** Spring Boot 3.2 + Maven
+- **Arquitectura:** Hexagonal (Puertos y Adaptadores)
+- **Seguridad:** Spring Security + JWT (JJWT 0.12.x)
+- **Persistencia:** Spring Data JPA + Hibernate + PostgreSQL
+- **Migraciones:** Flyway
+- **Documentación:** SpringDoc OpenAPI (Swagger UI)
+- **Utilidades:** Lombok
 
-## Structure
+### Frontend
+- **Lenguaje:** TypeScript
+- **Framework:** React 18 + Vite
+- **UI:** PrimeReact + PrimeFlex
+- **Estado global:** Zustand (persistido en localStorage)
+- **HTTP Client:** Axios (con interceptores JWT)
+- **Formularios:** react-hook-form
+- **Routing:** React Router v6
 
-```text
-artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+### Infraestructura
+- **Base de datos:** PostgreSQL 16
+- **Contenedores:** Docker + Docker Compose
+
+---
+
+## Arquitectura Hexagonal (Backend)
+
+```
+com.icube.backend
+├── domain/
+│   ├── model/          ← Entidades de dominio puras (sin Spring/JPA)
+│   └── port/
+│       ├── in/         ← Casos de uso (interfaces que implementan los Services)
+│       └── out/        ← Puertos de salida (interfaces que implementan los Adapters)
+├── application/
+│   └── service/        ← Implementación de los casos de uso
+└── infrastructure/
+    ├── adapters/
+    │   ├── in/web/     ← Controllers REST (base URL: /api/v1)
+    │   └── out/persistence/ ← Entidades JPA + Adapters + Repositorios JPA
+    └── config/         ← Seguridad JWT, Swagger, Async
 ```
 
-## TypeScript & Composite Projects
+---
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+## Estructura del Proyecto
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+```
+workspace/
+├── backend/                          # Spring Boot (Java 21)
+│   ├── src/main/java/com/icube/backend/
+│   │   ├── domain/model/             # User, Role, ConfiguracionTipo, ConfiguracionCab,
+│   │   │                             # ConfiguracionDet, AuditLog, MasterType, MasterValue,
+│   │   │                             # DocumentCab, DocumentDet
+│   │   ├── domain/port/in/           # UserUseCase, AuthUseCase, ConfiguracionTipoUseCase,
+│   │   │                             # MasterTypeUseCase
+│   │   ├── domain/port/out/          # UserRepository, RoleRepository, AuditLogRepository,
+│   │   │                             # MasterTypeRepository, MasterValueRepository
+│   │   ├── application/service/      # UserService, AuthService, AuditService, MasterService
+│   │   └── infrastructure/
+│   │       ├── adapters/in/web/      # AuthController, UserController, MasterController,
+│   │       │                         # GlobalExceptionHandler
+│   │       ├── adapters/out/persistence/ # Entities + Adapters + JPA Repositories
+│   │       └── config/               # SecurityConfig, JwtService, JwtAuthenticationFilter,
+│   │                                 # SwaggerConfig, AsyncConfig
+│   └── src/main/resources/
+│       ├── application.yml
+│       └── db/migration/V1__init_schema.sql
+│
+├── frontend/                         # React + Vite + TypeScript
+│   └── src/
+│       ├── pages/                    # LoginPage, RegisterPage, DashboardPage, MaestrosPage
+│       │   └── admin/               # UsersPage
+│       ├── components/               # Layout, Navbar, Sidebar, ProtectedRoute
+│       ├── hooks/                    # useAuth, useMaestros, useUsers, useCurrentUser
+│       ├── services/                 # api.ts, authService, userService, masterService
+│       └── store/                    # authStore (Zustand)
+│
+└── docker-compose.yml                # PostgreSQL + Backend + Frontend
+```
 
-## Root Scripts
+---
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+## Esquema de Base de Datos (Flyway V1)
 
-## Packages
+| Tabla | Descripción |
+|-------|-------------|
+| `configuracion_tipo` | Familias de formularios (FORMULARIO_OPERATIVO, etc.) |
+| `configuracion_cab` | Definición de formularios/documentos |
+| `configuracion_det` | Campos/secciones con árbol padre-hijo, `parametro` JSON |
+| `users` | Usuarios del sistema |
+| `rol` | Roles (ADMIN, OPERATOR, GUEST) |
+| `user_rol` | Relación N:M usuarios-roles |
+| `audit_logs` | Trazabilidad de todas las acciones |
+| `master_types` | Tipos de catálogos (NAVIERAS, CLIENTES, etc.) |
+| `master_values` | Valores de catálogos con `extra_data` JSON |
+| `documents_cab` | Instancias de documentos completados |
+| `documents_det` | Respuestas de campos en documentos |
+| `document_links` | Herencia/flujo entre documentos |
 
-### `artifacts/api-server` (`@workspace/api-server`)
+---
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+## Endpoints REST (Base: /api/v1)
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+| Método | Endpoint | Descripción |
+|--------|----------|-------------|
+| POST | /auth/login | Login → retorna JWT |
+| POST | /auth/register | Registro de usuario |
+| GET | /users/me | Perfil del usuario autenticado |
+| GET | /users | Listar usuarios (ADMIN) |
+| POST | /users/{id}/roles | Asignar rol (ADMIN) |
+| GET | /maestros/tipos | Listar tipos maestros |
+| POST | /maestros/tipos | Crear tipo maestro |
+| GET | /maestros/tipos/{id}/valores | Valores de un tipo |
+| POST | /maestros/tipos/{id}/valores | Agregar valor |
 
-### `lib/db` (`@workspace/db`)
+Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+---
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
+## Ejecución
 
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+### Con Docker Compose
+```bash
+docker-compose up --build
+```
 
-### `lib/api-spec` (`@workspace/api-spec`)
+### Desarrollo local
+```bash
+# Backend (requiere PostgreSQL corriendo)
+cd backend && mvn spring-boot:run
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
+# Frontend
+cd frontend && npm install && npm run dev
+```
 
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
+---
 
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
+## Variables de Entorno
 
-### `lib/api-zod` (`@workspace/api-zod`)
+| Variable | Default | Descripción |
+|----------|---------|-------------|
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/icube_db` | URL de BD |
+| `SPRING_DATASOURCE_USERNAME` | `user` | Usuario BD |
+| `SPRING_DATASOURCE_PASSWORD` | `password` | Contraseña BD |
+| `JWT_SECRET` | (inseguro) | Clave secreta JWT — **cambiar en producción** |
+| `JWT_EXPIRATION` | `86400000` | Expiración token (ms) |
 
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
+---
 
-### `lib/api-client-react` (`@workspace/api-client-react`)
+## Roadmap
 
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+- **Fase 1 ✅** Autenticación JWT + Roles + Usuarios
+- **Fase 2 🔲** Motor de formularios dinámicos (ConfiguracionDet → JSON parametro)
+- **Fase 3 🔲** Documentos transaccionales + herencia (document_links)
+- **Fase 4 🔲** Multi-tenancy (x-company-id header)
+- **Fase 5 🔲** Recuperación de contraseña (SendGrid/Gmail)
+- **Fase 6 🔲** Almacenamiento GCP (imágenes de usuarios/empresas)
+- **Fase 7 🔲** Permisos dinámicos por módulo

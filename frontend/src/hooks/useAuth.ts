@@ -20,7 +20,8 @@ export function useLogin() {
       setUser(user)
       navigate('/dashboard')
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Login failed'
+      const msg = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message ?? 'Credenciales inválidas'
       setError(msg)
     } finally {
       setLoading(false)
@@ -42,7 +43,8 @@ export function useRegister() {
       await authService.register(data)
       navigate('/login')
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Registration failed'
+      const msg = (err as { response?: { data?: { message?: string } } })
+        ?.response?.data?.message ?? 'Error al registrar usuario'
       setError(msg)
     } finally {
       setLoading(false)
@@ -55,11 +57,9 @@ export function useRegister() {
 export function useLogout() {
   const logout = useAuthStore((state) => state.logout)
   const navigate = useNavigate()
-
   const handleLogout = () => {
     logout()
     navigate('/login')
   }
-
   return { logout: handleLogout }
 }

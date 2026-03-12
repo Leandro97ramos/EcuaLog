@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { UserResponse } from '@/services/authService'
+import type { UserResponse } from '@/services/userService'
 
 interface AuthState {
   token: string | null
@@ -17,19 +17,17 @@ export const useAuthStore = create<AuthState>()(
       token: null,
       user: null,
       isAuthenticated: false,
-
-      setToken: (token) =>
-        set({ token, isAuthenticated: true }),
-
-      setUser: (user) =>
-        set({ user }),
-
-      logout: () =>
-        set({ token: null, user: null, isAuthenticated: false }),
+      setToken: (token) => set({ token, isAuthenticated: true }),
+      setUser: (user) => set({ user }),
+      logout: () => set({ token: null, user: null, isAuthenticated: false }),
     }),
     {
-      name: 'icube-auth',
-      partialize: (state) => ({ token: state.token, user: state.user, isAuthenticated: state.isAuthenticated }),
+      name: 'ecualog-auth',
+      partialize: (state) => ({
+        token: state.token,
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+      }),
     }
   )
 )
